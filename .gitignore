@@ -26,3 +26,8 @@ checkpoints/
 .DS_Store
 .idea/
 .vscode/
+
+# uv project environment and local Python caches
+.venv/
+__pycache__/
+*.py[cod]

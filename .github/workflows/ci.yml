@@ -11,13 +11,27 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - uses: astral-sh/setup-uv@eac588ad8def6316056a12d4907a9d4d84ff7a3b # v7.3.0
+        with:
+          version: "0.11.32"
+          enable-cache: false
+      - name: Create locked uv environment
+        run: |
+          uv python install 3.12
+          uv sync --python 3.12 --managed-python --offline --locked
+          uv run --offline --locked python -B -m unittest discover -s t -v
+          uv run --offline --locked dispatch.py doctor
       - name: Check syntax
         run: |
+          bash -n bin/dispatch-uv
+          bash -n bin/install-user
           perl -c bin/gpu-dispatch
           bash -n bin/worker.sbatch
           bash -n examples/task.sh
       - name: Run isolated Slurm fixtures
         run: prove -v t
+      - name: Test installation and rollback in an isolated Linux home
+        run: bash t/install.sh
       - name: Exercise public examples offline
         run: |
           bin/gpu-dispatch plan examples/fixed.json

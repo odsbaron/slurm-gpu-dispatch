@@ -1,0 +1,9 @@
+[project]
+name = "slurm-gpu-dispatch"
+version = "0.2.0"
+description = "User-space Slurm GPU planning, preflight and dispatch"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[tool.uv]
+package = false

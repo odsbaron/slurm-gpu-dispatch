@@ -8,6 +8,25 @@
 
 [调度设计与实施计划](docs/PLAN.md) · [配置、运维与故障恢复](docs/OPERATIONS.md) · [示例](examples/) · [测试](t/)
 
+## 使用 uv 部署
+
+项目采用 uv 管理 Python 3.12，无第三方 Python 依赖。Python 入口管理私有配置和安装版本，原有 Perl 与 Bash 程序负责提交与执行。已有配置和命令继续可用。
+
+```bash
+uv sync --locked --python 3.12
+uv run --locked dispatch.py doctor
+uv run --locked dispatch.py plan examples/adaptive.json --sample examples/sample.json
+```
+
+要安装到 Linux 登录节点，先确认目标已安装 uv、uv 管理的 Python 3.12 和 Slurm 客户端。将下面的 `my-cluster` 替换为自己的 SSH 别名。
+
+```bash
+uv run --locked deploy.py my-cluster
+ssh my-cluster '~/.local/bin/gpu-dispatch doctor --slurm'
+```
+
+安装只传输 Git 当前提交中的运行文件，不包含私有配置、观测记录和本机虚拟环境。目标在用户目录离线建环境，通过检查后切换版本。部署命令不会申请 GPU。[部署、配置和回退步骤](docs/DEPLOY.md)
+
 ## 先用合成数据试跑
 
 需要 Perl 5.16+ 及其标准模块、Bash 和常见 Unix 工具。以下命令无须 GPU、Slurm 或网络连接（下载仓库后）。

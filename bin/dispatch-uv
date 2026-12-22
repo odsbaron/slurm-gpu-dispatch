@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Linux entry point, also usable through the stable ~/.local/bin symlink.
+script=$(readlink -f "$0")
+root=$(dirname "$(dirname "$script")")
+uv="$HOME/.local/bin/uv"
+[[ -x $uv ]] || uv=$(command -v uv)
+[[ -x "$root/.venv/bin/python" ]] || { echo "Missing project environment" >&2; exit 1; }
+unset UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
+exec "$uv" run --project "$root" --offline --no-sync --no-python-downloads \
+    python -I -B "$root/dispatch.py" "$@"
