@@ -12,9 +12,9 @@ run=(uv run --isolated --offline --python 3.12 --with "$root/dist/$wheel")
 "${run[@]}" python -I -m slurm_gpu_dispatch plan "$root/examples/adaptive.json" \
     --sample "$root/examples/sample.json" | "${run[@]}" python -I -c '
 import json, sys
-from slurm_gpu_dispatch import backend
-assert "site-packages" in backend.RUNTIME.parts, backend.RUNTIME
-assert (backend.RUNTIME / "install-user.sh").is_file()
+from slurm_gpu_dispatch import registry
+assert "site-packages" in registry.BOOTSTRAP.parent.parts, registry.BOOTSTRAP.parent
+assert (registry.BOOTSTRAP.parent / "install-user.sh").is_file()
 data = json.load(sys.stdin)
 assert (data["decision"], data["gpus"]) == ("FIRST_FIT", 2), data
 print("Installed wheel passed its offline plan check")

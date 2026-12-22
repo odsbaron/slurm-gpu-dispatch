@@ -21,7 +21,7 @@
 
 ## 启动脚本与持久化
 
-工具将入口 Bash 文件复制进登记目录，工作目录为原始入口脚本所在目录。通过当前工作目录查找项目资源，不要依赖复制后 `$0` 的位置。其他文件和环境不会被打包，建议固定依赖版本。使用 Slurm 设置的设备可见性。不要硬编码物理卡号。
+工具把 Python 执行器和入口 Bash 文件分别保存为登记目录下的 `worker.py` 和 `task.sh`。Slurm 启动脚本用提交时的 uv 环境运行保存的执行器，工作目录为原始入口脚本所在目录。通过当前工作目录查找项目资源，不要依赖复制后 `$0` 的位置。其他文件和环境不会被打包，建议固定依赖版本。使用 Slurm 设置的设备可见性。不要硬编码物理卡号。
 
 - 用 `DISPATCH_GPUS` 配置并行进程数，脚本默认只启动一个前台 Bash 入口。
 - 用 `DISPATCH_SLOT` 选择独立参数或种子，单任务为 0，数组为 0 到 `items - 1`。
@@ -51,7 +51,7 @@
 
 ## 发生异常时
 
-登记位于 `$HOME/.local/state/gpu-dispatch/<cluster>/<run_id>/`。同一用户各次调用必须共享该目录且文件系统支持原子创建。保留 `intent.json`、`jobid`、`task.sh`、输出日志和各元素的 `slots/<index>/status`。不要把登记目录提交到 Git。
+登记位于 `$HOME/.local/state/gpu-dispatch/<cluster>/<run_id>/`。同一用户各次调用必须共享该目录且文件系统支持原子创建。保留 `intent.json`、`jobid`、`task.sh`、`worker.py`、输出日志和各元素的 `slots/<index>/status`。不要把登记目录提交到 Git。
 
 | 输出 | 处理方法 |
 |---|---|
@@ -62,6 +62,6 @@
 | `LEFT_QUEUE` | 有作业号但已离开队列。核对每个元素的退出记录、输出和实际结果 |
 | `NOT_REGISTERED` | 未找到当前 ID 的登记或在线同名记录。核对集群、主目录和 ID |
 
-断线后重新登录，运行 `~/.local/bin/gpu-dispatch status "$cfg"`，也可以用 `squeue -u "$(id -un)"` 查找名为 `gd-<run_id>` 的作业。有作业号且站点开放记账查询时，用 `sacct -j JOBID --format=JobID,State,ExitCode` 交叉核实。只有清楚旧作业已经结束或确实未提交，才为新的尝试分配新 ID。程序不会自动删除登记、重试或取消任何作业。
+Slurm 客户端单次调用超时设为 60 秒。提交超时仍会保留登记。断线后重新登录，运行 `~/.local/bin/gpu-dispatch status "$cfg"`，也可以用 `squeue -u "$(id -un)"` 查找名为 `gd-<run_id>` 的作业。有作业号且站点开放记账查询时，用 `sacct -j JOBID --format=JobID,State,ExitCode` 交叉核实。只有清楚旧作业已经结束或确实未提交，才为新的尝试分配新 ID。程序不会自动删除登记、重试或取消任何作业。
 
 被强制终止时，槽位记录可能停留在 `STARTED`。重启会更新状态，标准输出和错误日志采用追加模式。即使看见 `EXIT=0`，也应验证输出的业务完整性。

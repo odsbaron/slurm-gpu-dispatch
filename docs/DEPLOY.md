@@ -4,7 +4,7 @@
 
 本机需要 Git、OpenSSH 和 uv。在仓库内运行 `uv sync --locked --python 3.12`。工具固定使用 Python 3.12 系列，允许本机和集群使用不同补丁版本。不要复制本机虚拟环境。
 
-目标需要 Linux、Bash、Perl 及标准模块、GNU tar、coreutils、flock、Slurm 客户端和 uv 管理的 Python 3.12。将 uv 放在 `~/.local/bin/uv` 或非交互 SSH 的 PATH 里。安装程序只使用现成的解释器和锁文件，整个集群端可以离线。使用自己的 SSH 别名与站点批准的登录路径。部署不会改动 SSH 配置、Shell 初始化文件、队列或定时器。
+目标需要 Linux、Bash、GNU tar、coreutils、flock、Slurm 客户端和 uv 管理的 Python 3.12。将 uv 放在 `~/.local/bin/uv` 或非交互 SSH 的 PATH 里。安装程序只使用现成的解释器和锁文件，整个集群端可以离线。使用自己的 SSH 别名与站点批准的登录路径。部署不会改动 SSH 配置、Shell 初始化文件、队列或定时器。
 
 ## 2. 安装与验证
 
@@ -13,9 +13,11 @@ uv run --locked gpu-dispatch deploy my-cluster
 ssh my-cluster '~/.local/bin/gpu-dispatch doctor --slurm'
 ```
 
+计算节点必须能以相同绝对路径读取作业登记和已部署的 uv 环境，包括 uv 管理的 Python 解释器。计算节点不需要执行 uv 同步。
+
 在本机的 Git 工作树中执行 `deploy`。集群端通过 uv 非编辑安装 Python 包，保留旧版本使用的命令与回退链接。部署端只读取当前提交的运行文件白名单，发现这些文件有未提交修改时会停止。每个提交独立安装在 `~/.local/share/slurm-gpu-dispatch/releases/<commit>/`，各有自己的 `.venv`。安装过程加锁，先运行环境检查和离线预览，再原子切换 `current` 链接。已有同名无关命令时停止。重复部署同一已就绪的版本会复用其环境。
 
-`doctor --slurm` 会确认解释器、环境位置、程序语法和客户端路径。它不连接控制器。要验证实际访问权限，请继续使用 `check`。
+`doctor --slurm` 会确认解释器、虚拟环境、执行器文件、系统 Shell 和客户端路径。它不连接控制器。要验证实际访问权限，请继续使用 `check`。
 
 ## 3. 配置一个任务
 
@@ -54,7 +56,6 @@ ssh my-cluster '~/.local/bin/gpu-dispatch doctor --slurm'
 ## 5. 本地测试
 
 ```bash
-prove -v tests
 uv run --locked python -B -m unittest discover -s tests -v
 uv build --offline
 bash tests/wheel.sh

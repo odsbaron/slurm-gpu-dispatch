@@ -10,7 +10,7 @@
 
 ## 快速开始
 
-需要 uv、Python 3.12、Perl 5.16+ 及其标准模块、Bash 和常见 Unix 工具。Python 包没有第三方运行依赖。先用合成数据试跑，无须 GPU 或 Slurm。
+调度引擎和计算节点执行器均由 Python 3.12 实现，使用 uv 管理解释器、环境和构建。运行时只依赖 Python 标准库、系统 Shell 和站点 Slurm 客户端。先用合成数据试跑，无须 GPU 或 Slurm。
 
 ```bash
 git clone https://github.com/odsbaron/slurm-gpu-dispatch.git
@@ -101,9 +101,14 @@ src/slurm_gpu_dispatch/
 ├── __main__.py     # 支持 python -m slurm_gpu_dispatch
 ├── cli.py          # 命令行入口
 ├── profiles.py     # 私有配置的读取与创建
-├── backend.py      # 运行环境检查与调度器调用
+├── config.py       # 任务参数和类型校验
+├── planner.py      # 单节点规格选择和历史回放
+├── slurm.py        # 解析节点、配额与队列，构造 Slurm 请求
+├── scheduler.py    # 预检、排队决策和环境检查
+├── registry.py     # 提交登记、去重和状态核对
+├── worker.py       # 计算节点启动、断点目录和退出记录
 ├── deploy.py       # 从 Git 提交部署到登录节点
-└── runtime/        # Perl 调度器、Slurm 执行脚本和安装脚本
+└── runtime/        # Slurm 启动入口与 Linux 安装脚本
 tests/              # 单元测试、模拟队列、安装与回退测试
 examples/           # 合成配置、历史快照和示例任务
 docs/               # 实施计划和运维说明
@@ -112,11 +117,15 @@ docs/               # 实施计划和运维说明
 命令 `gpu-dispatch` 由 [pyproject.toml](pyproject.toml) 注册。旧的根目录脚本调用已合并到该命令。登录节点原有的 `~/.local/bin/gpu-dispatch` 路径不变。
 
 ```bash
-uv run python -m unittest discover -s tests
-prove -v tests
-uv build
+uv sync --locked --python 3.12
+uv run --locked python -m unittest discover -s tests -v
+uv build --offline
 bash tests/wheel.sh
 ```
+
+## 从 0.3 升级
+
+已有 JSON 配置、提交登记、队列名称和状态文件可以继续使用。在登录节点运行 `~/.local/bin/gpu-dispatch --version` 确认新版本。计算节点通过共享路径启动提交时的 uv 环境和随作业保存的 `worker.py`，无需联网安装。保留排队中或可重启作业引用的旧版本环境，直到这些作业结束。原有 Bash 启动脚本无需改写。
 
 ## 兼容范围
 

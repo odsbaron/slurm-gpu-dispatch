@@ -2,13 +2,10 @@
 
 import json
 import os
-import re
 import tempfile
 from pathlib import Path
 
-from . import backend
-
-NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,47}")
+from .config import NAME, Job
 
 
 def directory() -> Path:
@@ -37,6 +34,7 @@ def prepare(template: str, run_id: str, task: Path) -> Path:
     if not isinstance(cfg, dict):
         raise ValueError("Expected a JSON object")
     cfg.update(run_id=run_id, task=str(task))
+    Job.parse(cfg)
     base = directory()
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     if base.is_symlink() or base.stat().st_uid != os.getuid() or base.stat().st_mode & 0o077:
@@ -46,7 +44,6 @@ def prepare(template: str, run_id: str, task: Path) -> Path:
         json.dump(cfg, tmp, indent=2, ensure_ascii=False)
         tmp.write("\n")
         tmp.flush()
-        backend.validate(Path(tmp.name))
         # A hard link publishes the validated file atomically and never replaces another run.
         os.link(tmp.name, target)
     return target

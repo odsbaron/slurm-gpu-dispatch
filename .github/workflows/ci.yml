@@ -15,7 +15,7 @@ jobs:
         with:
           version: "0.11.32"
           enable-cache: false
-      - name: Create locked uv environment
+      - name: Create locked uv environment and test Python scheduler
         run: |
           uv python install 3.12
           uv sync --python 3.12 --managed-python --offline --locked
@@ -24,11 +24,8 @@ jobs:
       - name: Check syntax
         run: |
           bash -n src/slurm_gpu_dispatch/runtime/install-user.sh
-          perl -c src/slurm_gpu_dispatch/runtime/scheduler.pl
-          bash -n src/slurm_gpu_dispatch/runtime/worker.sbatch
+          sh -n src/slurm_gpu_dispatch/runtime/worker.sbatch
           bash -n examples/task.sh
-      - name: Run isolated Slurm fixtures
-        run: prove -v tests
       - name: Build and smoke-test the installed wheel
         run: |
           uv build --offline

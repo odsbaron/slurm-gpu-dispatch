@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "slurm-gpu-dispatch"
-version = "0.3.0"
+version = "0.4.0"
 description = "User-space Slurm GPU planning, preflight and dispatch"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -19,7 +19,7 @@ Repository = "https://github.com/odsbaron/slurm-gpu-dispatch"
 [tool.uv.build-backend]
 source-include = [
     ".python-version", "uv.lock", "docs/*.md",
-    "tests/*.py", "tests/*.t", "tests/*.sh",
+    "tests/*.py", "tests/*.sh",
     "examples/adaptive.json", "examples/array.json", "examples/fixed.json",
     "examples/history.jsonl", "examples/restartable.json", "examples/sample.json",
     "examples/task.sh",

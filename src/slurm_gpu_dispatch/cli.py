@@ -8,7 +8,8 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from . import backend, deploy, profiles
+from . import deploy, profiles, scheduler
+from .config import Job
 
 
 def parser() -> argparse.ArgumentParser:
@@ -38,9 +39,9 @@ def parser() -> argparse.ArgumentParser:
         cmd = sub.add_parser(action, help=help_text, allow_abbrev=False)
         cmd.add_argument("profile", help="private profile name or path to JSON")
         if action == "plan":
-            cmd.add_argument("--sample")
+            cmd.add_argument("--sample", type=Path)
         elif action == "replay":
-            cmd.add_argument("--history", required=True)
+            cmd.add_argument("--history", type=Path, required=True)
         elif action == "submit":
             cmd.add_argument("--confirm", required=True)
     return root
@@ -48,7 +49,7 @@ def parser() -> argparse.ArgumentParser:
 
 def dispatch(args: argparse.Namespace) -> int:
     if args.action == "doctor":
-        result = backend.doctor(require_slurm=args.slurm)
+        result = scheduler.doctor(require_slurm=args.slurm)
         print(json.dumps(result))
         return 0 if result["ok"] else 1
     if args.action == "deploy":
@@ -60,18 +61,21 @@ def dispatch(args: argparse.Namespace) -> int:
         path = profiles.prepare(args.profile, args.run_id, args.task)
         print(json.dumps({"profile": args.run_id, "file": str(path), "submitted": False}))
         return 0
-    options = []
-    for key in ("sample", "history", "confirm"):
-        value = getattr(args, key, None)
-        if value is not None:
-            options.extend(["--" + key, value])
-    backend.execute(args.action, profiles.resolve(args.profile), options)
+    result, code = scheduler.execute(
+        args.action,
+        Job.load(profiles.resolve(args.profile)),
+        sample=getattr(args, "sample", None),
+        history=getattr(args, "history", None),
+        confirm=getattr(args, "confirm", None),
+    )
+    print(json.dumps(result, sort_keys=True))
+    return code
 
 
 def main() -> int:
     os.umask(0o077)
     try:
         return dispatch(parser().parse_args())
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"gpu-dispatch: {exc}", file=sys.stderr)
         return 1

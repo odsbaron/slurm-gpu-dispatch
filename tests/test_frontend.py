@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from slurm_gpu_dispatch import backend, deploy
+from slurm_gpu_dispatch import deploy, slurm
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -72,7 +72,7 @@ class FrontendTest(unittest.TestCase):
 
     def test_dont_export_frontend_environment(self):
         with patch.dict(os.environ, {"VIRTUAL_ENV": sys.prefix, "PATH": f"{sys.prefix}/bin:/bin"}):
-            env = backend.clean_env()
+            env = slurm.clean_env()
             self.assertNotIn("VIRTUAL_ENV", env)
             self.assertEqual(env["PATH"], "/bin")
 
