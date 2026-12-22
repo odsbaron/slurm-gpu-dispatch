@@ -32,7 +32,11 @@ else
         fi
         mkdir "$release"
         tar -xf - -C "$release" --no-same-owner
-        (cd "$release" && "$uv" sync --python 3.12 --managed-python --offline --locked --no-python-downloads)
+        (cd "$release" && "$uv" sync --python 3.12 --managed-python --offline --locked --no-python-downloads --no-editable)
+        # Preserve the existing login symlink and rollback path across layout changes.
+        mkdir "$release/bin"
+        ln -s ../.venv/bin/gpu-dispatch "$release/bin/dispatch-uv"
+        ln -s ../src/slurm_gpu_dispatch/runtime/install-user.sh "$release/bin/install-user"
     fi
 fi
 "$release/bin/dispatch-uv" doctor --slurm

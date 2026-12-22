@@ -22,13 +22,13 @@ FAKE
 chmod +x "$HOME/.local/bin/ssh"
 revision=$(git rev-parse HEAD)
 base="$HOME/.local/share/slurm-gpu-dispatch"
-uv run --offline --locked deploy.py test-alias
+uv run --offline --locked gpu-dispatch deploy test-alias
 gpu-dispatch doctor --slurm
 [[ $(readlink "$base/current") == "$base/releases/$revision" ]]
-uv run --offline --locked deploy.py test-alias
+uv run --offline --locked gpu-dispatch deploy test-alias
 other=0000000000000000000000000000000000000000
-git archive HEAD | bash bin/install-user "$other"
+git archive HEAD | bash src/slurm_gpu_dispatch/runtime/install-user.sh "$other"
 [[ $(readlink "$base/current") == "$base/releases/$other" ]]
-bash bin/install-user --rollback
+bash src/slurm_gpu_dispatch/runtime/install-user.sh --rollback
 [[ $(readlink "$base/current") == "$base/releases/$revision" ]]
 gpu-dispatch plan "$base/current/examples/fixed.json"

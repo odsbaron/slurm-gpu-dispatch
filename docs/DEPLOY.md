@@ -9,11 +9,11 @@
 ## 2. 安装与验证
 
 ```bash
-uv run --locked deploy.py my-cluster
+uv run --locked gpu-dispatch deploy my-cluster
 ssh my-cluster '~/.local/bin/gpu-dispatch doctor --slurm'
 ```
 
-部署端只读取当前提交的运行文件白名单，发现这些文件有未提交修改时会停止。每个提交独立安装在 `~/.local/share/slurm-gpu-dispatch/releases/<commit>/`，各有自己的 `.venv`。安装过程加锁，先运行环境检查和离线预览，再原子切换 `current` 链接。已有同名无关命令时停止。重复部署同一已就绪的版本会复用其环境。
+在本机的 Git 工作树中执行 `deploy`。集群端通过 uv 非编辑安装 Python 包，保留旧版本使用的命令与回退链接。部署端只读取当前提交的运行文件白名单，发现这些文件有未提交修改时会停止。每个提交独立安装在 `~/.local/share/slurm-gpu-dispatch/releases/<commit>/`，各有自己的 `.venv`。安装过程加锁，先运行环境检查和离线预览，再原子切换 `current` 链接。已有同名无关命令时停止。重复部署同一已就绪的版本会复用其环境。
 
 `doctor --slurm` 会确认解释器、环境位置、程序语法和客户端路径。它不连接控制器。要验证实际访问权限，请继续使用 `check`。
 
@@ -38,7 +38,7 @@ tool="$HOME/.local/bin/gpu-dispatch"
 "$tool" status trial-001
 ```
 
-只读命令 `observe`、`replay`、`status` 与现有 Perl 入口使用同一套配置、登记和记录，详细含义见[运维指南](OPERATIONS.md)。
+只读命令 `observe`、`replay`、`status` 继续沿用已有的配置、登记和记录，详细含义见[运维指南](OPERATIONS.md)。
 
 ## 4. 升级和回退
 
@@ -54,8 +54,10 @@ ssh my-cluster '~/.local/bin/gpu-dispatch doctor --slurm'
 ## 5. 本地测试
 
 ```bash
-prove -v t
-uv run --locked python -B -m unittest discover -s t -v
+prove -v tests
+uv run --locked python -B -m unittest discover -s tests -v
+uv build --offline
+bash tests/wheel.sh
 ```
 
 Linux 持续集成另在隔离的临时主目录测试初次安装、重复部署、版本切换和回退。SSH 和 Slurm 命令在这项测试中都由本地替身提供。

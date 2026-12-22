@@ -7,8 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import deploy
-import dispatch
+from slurm_gpu_dispatch import backend, deploy
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class FrontendTest(unittest.TestCase):
@@ -20,15 +21,17 @@ class FrontendTest(unittest.TestCase):
         self.task.write_text("exit 0\n")
         self.path = self.home / ".config/slurm-gpu-dispatch"
         self.path.mkdir(parents=True, mode=0o700)
-        sample = dispatch.ROOT / "examples/adaptive.json"
+        sample = ROOT / "examples/adaptive.json"
         (self.path / "shape.json").write_bytes(sample.read_bytes())
 
     def call(self, *args, ok=True):
         # Called inside the same uv-managed interpreter. No scheduler clients on PATH.
         env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin"}
         p = subprocess.run(
-            [sys.executable, "-I", "-B", dispatch.ROOT / "dispatch.py", *args],
-            env=env, capture_output=True, text=True,
+            [sys.executable, "-I", "-B", "-m", "slurm_gpu_dispatch", *args],
+            env=env,
+            capture_output=True,
+            text=True,
         )
         if ok:
             self.assertEqual(p.returncode, 0, p.stderr)
@@ -41,7 +44,7 @@ class FrontendTest(unittest.TestCase):
 
     def test_profile_plan(self):
         self.assertEqual(self.call("profiles"), ["shape"])
-        p = self.call("plan", "shape", "--sample", dispatch.ROOT / "examples/sample.json")
+        p = self.call("plan", "shape", "--sample", ROOT / "examples/sample.json")
         self.assertEqual((p["mode"], p["gpus"]), ("OFFLINE", 2))
         self.assertFalse((self.home / ".local/state").exists())
 
@@ -69,7 +72,7 @@ class FrontendTest(unittest.TestCase):
 
     def test_dont_export_frontend_environment(self):
         with patch.dict(os.environ, {"VIRTUAL_ENV": sys.prefix, "PATH": f"{sys.prefix}/bin:/bin"}):
-            env = dispatch.clean_env()
+            env = backend.clean_env()
             self.assertNotIn("VIRTUAL_ENV", env)
             self.assertEqual(env["PATH"], "/bin")
 
@@ -79,9 +82,12 @@ class FrontendTest(unittest.TestCase):
 
     def test_deployment_allowlist(self):
         self.assertIn("uv.lock", deploy.RUNTIME)
-        self.assertIn("bin/worker.sbatch", deploy.RUNTIME)
+        self.assertIn("src/slurm_gpu_dispatch/runtime/worker.sbatch", deploy.RUNTIME)
         self.assertNotIn(".venv", deploy.RUNTIME)
-        with patch("deploy.git", side_effect=[b"1" * 40, b"changed"]):
+        with (
+            patch.object(deploy, "checkout", return_value=ROOT),
+            patch.object(deploy, "git", side_effect=[b"1" * 40, b"changed"]),
+        ):
             with self.assertRaises(ValueError):
                 deploy.deploy("demo")
 

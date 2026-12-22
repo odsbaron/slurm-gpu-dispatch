@@ -4,7 +4,7 @@ use Test::More;
 use JSON::PP;
 use FindBin;
 chdir "$FindBin::Bin/.." or die $!;
-require './bin/gpu-dispatch';
+require './src/slurm_gpu_dispatch/runtime/scheduler.pl';
 
 sub pick {
     my ($file) = @_;

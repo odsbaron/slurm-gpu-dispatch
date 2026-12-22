@@ -88,7 +88,7 @@ sub finish {
 }
 sub call {
     my ($verb,@args) = @_;
-    return finish(launch('cmd',\%client_env,$^X,'bin/gpu-dispatch',$verb,$file,@args));
+    return finish(launch('cmd',\%client_env,$^X,'src/slurm_gpu_dispatch/runtime/scheduler.pl',$verb,$file,@args));
 }
 sub result { return decode_json(readall("$tmp/cmd.out")) }
 sub send_once { return call('submit','--confirm',$run->{run_id}) }
@@ -145,7 +145,7 @@ is(call('status'),0,'status reads active job');
 is(result()->{state},'IN_QUEUE','active job found');
 $client_env{QUEUE} = '';
 my %worker_env=(PATH=>'/usr/bin:/bin',HOME=>$tmp,SLURM_JOB_ID=>800,SLURM_ARRAY_TASK_ID=>3);
-my @worker=('/bin/bash','bin/worker.sbatch',"$registry/work",'work','2',$literal);
+my @worker=('/bin/bash','src/slurm_gpu_dispatch/runtime/worker.sbatch',"$registry/work",'work','2',$literal);
 is(finish(launch('worker',\%worker_env,@worker,9)),9,'worker preserves failure exit code');
 my $checkpoints = "$registry/work/slots/3/checkpoints";
 is(readall("$checkpoints/result"),"work\n2\n3\n$literal\n",'slot ID, width and arguments');
@@ -168,7 +168,7 @@ for my $bad (qw(timeout strange)) {
 }
 is(count(),3,'no implicit retries');
 set_run('race');
-my @cmd = ($^X,'bin/gpu-dispatch','submit',$file,'--confirm','race');
+my @cmd = ($^X,'src/slurm_gpu_dispatch/runtime/scheduler.pl','submit',$file,'--confirm','race');
 my @pids = map { launch("child-$_",\%client_env,@cmd) } 1..6;
 my @codes = map { finish($_) } @pids;
 is(scalar(grep { $_ == 0 } @codes),1,'exactly one concurrent winner');

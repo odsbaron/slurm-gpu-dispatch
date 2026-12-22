@@ -19,23 +19,26 @@ jobs:
         run: |
           uv python install 3.12
           uv sync --python 3.12 --managed-python --offline --locked
-          uv run --offline --locked python -B -m unittest discover -s t -v
-          uv run --offline --locked dispatch.py doctor
+          uv run --offline --locked python -B -m unittest discover -s tests -v
+          uv run --offline --locked gpu-dispatch doctor
       - name: Check syntax
         run: |
-          bash -n bin/dispatch-uv
-          bash -n bin/install-user
-          perl -c bin/gpu-dispatch
-          bash -n bin/worker.sbatch
+          bash -n src/slurm_gpu_dispatch/runtime/install-user.sh
+          perl -c src/slurm_gpu_dispatch/runtime/scheduler.pl
+          bash -n src/slurm_gpu_dispatch/runtime/worker.sbatch
           bash -n examples/task.sh
       - name: Run isolated Slurm fixtures
-        run: prove -v t
+        run: prove -v tests
+      - name: Build and smoke-test the installed wheel
+        run: |
+          uv build --offline
+          bash tests/wheel.sh
       - name: Test installation and rollback in an isolated Linux home
-        run: bash t/install.sh
+        run: bash tests/install.sh
       - name: Exercise public examples offline
         run: |
-          bin/gpu-dispatch plan examples/fixed.json
-          bin/gpu-dispatch plan examples/adaptive.json --sample examples/sample.json
-          bin/gpu-dispatch replay examples/adaptive.json --history examples/history.jsonl
-          bin/gpu-dispatch plan examples/array.json
-          bin/gpu-dispatch plan examples/restartable.json
+          uv run --offline --locked gpu-dispatch plan examples/fixed.json
+          uv run --offline --locked gpu-dispatch plan examples/adaptive.json --sample examples/sample.json
+          uv run --offline --locked gpu-dispatch replay examples/adaptive.json --history examples/history.jsonl
+          uv run --offline --locked gpu-dispatch plan examples/array.json
+          uv run --offline --locked gpu-dispatch plan examples/restartable.json

@@ -1,9 +1,33 @@
+[build-system]
+requires = ["uv_build>=0.11.32,<0.14"]
+build-backend = "uv_build"
+
 [project]
 name = "slurm-gpu-dispatch"
-version = "0.2.0"
+version = "0.3.0"
 description = "User-space Slurm GPU planning, preflight and dispatch"
+readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = []
 
-[tool.uv]
-package = false
+[project.scripts]
+gpu-dispatch = "slurm_gpu_dispatch.cli:main"
+
+[project.urls]
+Repository = "https://github.com/odsbaron/slurm-gpu-dispatch"
+
+[tool.uv.build-backend]
+source-include = [
+    ".python-version", "uv.lock", "docs/*.md",
+    "tests/*.py", "tests/*.t", "tests/*.sh",
+    "examples/adaptive.json", "examples/array.json", "examples/fixed.json",
+    "examples/history.jsonl", "examples/restartable.json", "examples/sample.json",
+    "examples/task.sh",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]

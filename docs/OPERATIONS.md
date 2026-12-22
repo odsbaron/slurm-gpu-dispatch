@@ -35,7 +35,7 @@
 可选的采样 cron 如下。替换全部路径，遵守站点频率限制。有现成监测时无需重复部署。示例假设有 Linux `flock`、可用的 Slurm 客户端 PATH，且 `/shared/private` 已创建并仅本人可读写。
 
 ```cron
-*/30 * * * * umask 077 && /usr/bin/flock -n /shared/private/sample.lock /shared/tools/bin/gpu-dispatch observe /shared/private/run.json >> /shared/private/history.jsonl 2>> /shared/private/observe.log
+*/30 * * * * umask 077 && /usr/bin/flock -n /shared/private/sample.lock "$HOME/.local/bin/gpu-dispatch" observe /shared/private/run.json >> /shared/private/history.jsonl 2>> /shared/private/observe.log
 ```
 
 回放文件每行一个对象，格式见 [history.jsonl](../examples/history.jsonl)。`scope` 对应集群、分区、账户、QoS、卡型，`epoch` 为严格递增的秒数。每台在线节点保留 `gpu/cpu/mem` 剩余量。保护好观测文件，按需轮转。
@@ -62,6 +62,6 @@
 | `LEFT_QUEUE` | 有作业号但已离开队列。核对每个元素的退出记录、输出和实际结果 |
 | `NOT_REGISTERED` | 未找到当前 ID 的登记或在线同名记录。核对集群、主目录和 ID |
 
-断线后重新登录，运行 `bin/gpu-dispatch status "$cfg"`，也可以用 `squeue -u "$(id -un)"` 查找名为 `gd-<run_id>` 的作业。有作业号且站点开放记账查询时，用 `sacct -j JOBID --format=JobID,State,ExitCode` 交叉核实。只有清楚旧作业已经结束或确实未提交，才为新的尝试分配新 ID。程序不会自动删除登记、重试或取消任何作业。
+断线后重新登录，运行 `~/.local/bin/gpu-dispatch status "$cfg"`，也可以用 `squeue -u "$(id -un)"` 查找名为 `gd-<run_id>` 的作业。有作业号且站点开放记账查询时，用 `sacct -j JOBID --format=JobID,State,ExitCode` 交叉核实。只有清楚旧作业已经结束或确实未提交，才为新的尝试分配新 ID。程序不会自动删除登记、重试或取消任何作业。
 
 被强制终止时，槽位记录可能停留在 `STARTED`。重启会更新状态，标准输出和错误日志采用追加模式。即使看见 `EXIT=0`，也应验证输出的业务完整性。
