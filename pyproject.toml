@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "slurm-gpu-dispatch"
-version = "0.4.0"
+version = "0.5.0"
 description = "User-space Slurm GPU planning, preflight and dispatch"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

@@ -24,7 +24,7 @@ def resolve(value: str) -> Path:
     return (directory() / f"{value}.json").resolve(strict=True)
 
 
-def prepare(template: str, run_id: str, task: Path) -> Path:
+def prepare(template: str, run_id: str, task: Path, minutes: int | None = None) -> Path:
     if not NAME.fullmatch(run_id) or run_id.endswith(".json"):
         raise ValueError("Invalid run ID for a named profile")
     task = task.expanduser().resolve(strict=True)
@@ -34,6 +34,8 @@ def prepare(template: str, run_id: str, task: Path) -> Path:
     if not isinstance(cfg, dict):
         raise ValueError("Expected a JSON object")
     cfg.update(run_id=run_id, task=str(task))
+    if minutes is not None:
+        cfg["minutes"] = minutes
     Job.parse(cfg)
     base = directory()
     base.mkdir(mode=0o700, parents=True, exist_ok=True)

@@ -72,7 +72,7 @@ def write_once(path: Path, value: str) -> None:
         os.fsync(stream.fileno())
 
 
-def submit(job: Job, plan: dict, root: Path) -> dict:
+def claim(job: Job, plan: dict, root: Path) -> None:
     parent = root.parent
     parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     info = parent.lstat()
@@ -88,6 +88,11 @@ def submit(job: Job, plan: dict, root: Path) -> dict:
     shutil.copyfile(job.task, root / "task.sh")
     shutil.copyfile(WORKER, root / "worker.py")
 
+
+def submit(job: Job, plan: dict, root: Path) -> dict:
+    if job.allocation_id is not None:
+        raise ValueError("An allocation-bound task cannot call sbatch")
+    claim(job, plan, root)
     try:
         reply = slurm.query(
             "sbatch",

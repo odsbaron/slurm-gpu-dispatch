@@ -8,7 +8,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from . import deploy, profiles, scheduler
+from . import agent, attach, deploy, profiles, reuse, scheduler
 from .config import Job
 
 
@@ -27,6 +27,21 @@ def parser() -> argparse.ArgumentParser:
     make.add_argument("profile")
     make.add_argument("--task", required=True, type=Path)
     make.add_argument("--run-id", required=True)
+    make.add_argument("--minutes", type=int)
+    pools = sub.add_parser("pool", help="Inspect or pause a bound allocation", allow_abbrev=False)
+    pools.add_argument("profile")
+    toggles = pools.add_mutually_exclusive_group()
+    toggles.add_argument("--pause", action="store_true")
+    toggles.add_argument("--resume", action="store_true")
+    serve = sub.add_parser("serve", help="Consume tasks inside this profile's allocation")
+    serve.add_argument("profile")
+    connect = sub.add_parser(
+        "connect", help="Start one worker at an idle detached tmux prompt", allow_abbrev=False
+    )
+    connect.add_argument("profile")
+    connect.add_argument("--session", required=True)
+    connect.add_argument("--confirm", required=True)
+    connect.add_argument("--wait", action="store_true")
     actions = {
         "plan": "Preview a request offline",
         "replay": "Replay a JSONL history offline",
@@ -58,8 +73,20 @@ def dispatch(args: argparse.Namespace) -> int:
         print(json.dumps(profiles.available()))
         return 0
     if args.action == "prepare":
-        path = profiles.prepare(args.profile, args.run_id, args.task)
+        path = profiles.prepare(args.profile, args.run_id, args.task, args.minutes)
         print(json.dumps({"profile": args.run_id, "file": str(path), "submitted": False}))
+        return 0
+    if args.action in {"pool", "serve", "connect"}:
+        job = Job.load(profiles.resolve(args.profile))
+        if args.action == "serve":
+            return agent.serve(job)
+        if args.action == "connect":
+            result = attach.connect(job, args.profile, args.session, args.confirm, wait=args.wait)
+        else:
+            result = reuse.inspect(
+                job, paused=True if args.pause else False if args.resume else None
+            )
+        print(json.dumps(result, sort_keys=True))
         return 0
     result, code = scheduler.execute(
         args.action,

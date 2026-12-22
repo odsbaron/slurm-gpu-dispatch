@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import planner, registry, slurm
+from . import planner, registry, reuse, slurm
 from .config import Job
 
 
@@ -51,6 +51,8 @@ def execute(
         raise ValueError("Samples are for offline previews only")
     if (history is not None) != (action == "replay"):
         raise ValueError("History is required only for replay")
+    if job.allocation_id is not None:
+        return reuse.dispatch(action, job, confirm=confirm, sample=sample)
     if action == "replay":
         return planner.replay(job, history), 0
     if action == "plan":

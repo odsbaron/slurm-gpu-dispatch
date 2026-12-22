@@ -6,7 +6,7 @@
 
 适用于固定卡数训练、支持多种并行度的任务、独立参数扫描以及能从持久化检查点恢复的任务。工具遵守集群现有的队列、优先级和配额。**只有 `submit` 并确认实验 ID 才会申请资源。**
 
-[调度设计与实施计划](docs/PLAN.md) · [配置、运维与故障恢复](docs/OPERATIONS.md) · [示例](examples/) · [测试](tests/)
+[复用已有作业](docs/REUSE.md) · [调度设计与实施计划](docs/PLAN.md) · [配置、运维与故障恢复](docs/OPERATIONS.md) · [示例](examples/) · [测试](tests/)
 
 ## 快速开始
 
@@ -33,7 +33,11 @@ uv run gpu-dispatch replay examples/adaptive.json --history examples/history.jso
 
 如果程序必须一次拿到 6 张卡，写成 `[6]`。脚本不会擅自降低并行度。如果所有规格都不满足，默认只为你的第一选择排队。观测是当时的估算，Slurm 最终决定能否启动。
 
-## 四种使用方式
+## 直接复用交互作业
+
+已经有运行中或排队中的整组 GPU 时，可按 [复用指南](docs/REUSE.md) 建立带 `allocation_id` 和 `allocation_submitted` 的私有模板。绑定模板只将任务送到对应的交互会话，原作业暂未获批时任务会等待。无论何种原因，复用路径都不会另发 `sbatch`。普通模板保留原有提交方式。
+
+## 四种普通批作业模板
 
 | 任务 | 配置模板 | 实际行为 |
 |---|---|---|
@@ -106,6 +110,9 @@ src/slurm_gpu_dispatch/
 ├── slurm.py        # 解析节点、配额与队列，构造 Slurm 请求
 ├── scheduler.py    # 预检、排队决策和环境检查
 ├── registry.py     # 提交登记、去重和状态核对
+├── reuse.py        # 绑定原作业、复用队列和状态
+├── agent.py        # 计算节点串行执行器
+├── attach.py       # 可选的 tmux 空闲会话连接
 ├── worker.py       # 计算节点启动、断点目录和退出记录
 ├── deploy.py       # 从 Git 提交部署到登录节点
 └── runtime/        # Slurm 启动入口与 Linux 安装脚本
