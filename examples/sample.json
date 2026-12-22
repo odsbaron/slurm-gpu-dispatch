@@ -1,0 +1,17 @@
+{
+  "scope": "demo/gpu/research/normal/a6000",
+  "epoch": 1700000000,
+  "gpu_room": 2,
+  "free": [
+    {
+      "gpu": 7,
+      "cpu": 96,
+      "mem": 131072
+    },
+    {
+      "gpu": 1,
+      "cpu": 16,
+      "mem": 8192
+    }
+  ]
+}

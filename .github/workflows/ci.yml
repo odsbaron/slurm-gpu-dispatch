@@ -1,0 +1,27 @@
+name: Dispatch tests
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check syntax
+        run: |
+          perl -c bin/gpu-dispatch
+          bash -n bin/worker.sbatch
+          bash -n examples/task.sh
+      - name: Run isolated Slurm fixtures
+        run: prove -v t
+      - name: Exercise public examples offline
+        run: |
+          bin/gpu-dispatch plan examples/fixed.json
+          bin/gpu-dispatch plan examples/adaptive.json --sample examples/sample.json
+          bin/gpu-dispatch replay examples/adaptive.json --history examples/history.jsonl
+          bin/gpu-dispatch plan examples/array.json
+          bin/gpu-dispatch plan examples/restartable.json

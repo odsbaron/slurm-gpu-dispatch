@@ -1,0 +1,20 @@
+{
+  "run_id": "fit-001",
+  "cluster": "demo",
+  "partition": "gpu",
+  "account": "research",
+  "qos": "normal",
+  "gpu_type": "a6000",
+  "gpu_options": [
+    6
+  ],
+  "cpus_per_gpu": 12,
+  "minutes": 180,
+  "memory_mib": 65536,
+  "task": "/shared/project/task.sh",
+  "args": [],
+  "items": 1,
+  "parallel": 1,
+  "preemptible": false,
+  "resumable": false
+}
