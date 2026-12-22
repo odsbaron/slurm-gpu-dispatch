@@ -1,0 +1,16 @@
+{
+  "run_id": "four-template",
+  "cluster": "demo",
+  "partition": "gpu",
+  "account": "research",
+  "qos": "normal",
+  "gpu_type": "a6000",
+  "gpu_options": [4],
+  "cpus_per_gpu": 8,
+  "minutes": 60,
+  "task": "/shared/project/replace-with-task.sh",
+  "allocation_id": "12345",
+  "allocation_submitted": "2026-01-01T12:00:00",
+  "preemptible": false,
+  "resumable": false
+}

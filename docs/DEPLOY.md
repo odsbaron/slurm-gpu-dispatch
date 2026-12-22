@@ -21,6 +21,8 @@ ssh my-cluster '~/.local/bin/gpu-dispatch doctor --slurm'
 
 ## 3. 配置一个任务
 
+已有运行中或正在排队的交互作业时，请直接前往[绑定原作业](REUSE.md)。以下示例适用于需要新申请 GPU 的普通批作业。
+
 在登录节点准备只允许本人访问的 `~/.config/slurm-gpu-dispatch/`。从 [示例](../examples/) 选择模板，在仓库外编辑成自己的站点配置，例如保存在该目录下的 `fixed.json`。不要把 SSH 信息、凭据或实际队列记录写入仓库。
 
 ```bash

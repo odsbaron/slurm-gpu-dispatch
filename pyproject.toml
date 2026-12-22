@@ -18,11 +18,11 @@ Repository = "https://github.com/odsbaron/slurm-gpu-dispatch"
 
 [tool.uv.build-backend]
 source-include = [
-    ".python-version", "uv.lock", "docs/*.md",
+    ".python-version", "uv.lock", "AGENTS.md", "docs/*.md",
     "tests/*.py", "tests/*.sh",
     "examples/adaptive.json", "examples/array.json", "examples/fixed.json",
     "examples/history.jsonl", "examples/restartable.json", "examples/sample.json",
-    "examples/task.sh",
+    "examples/reuse.json", "examples/task.sh",
 ]
 
 [tool.ruff]

@@ -2,6 +2,7 @@
 *.json
 *.jsonl
 !examples/fixed.json
+!examples/reuse.json
 !examples/adaptive.json
 !examples/array.json
 !examples/restartable.json

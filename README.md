@@ -2,27 +2,34 @@
 
 [![Dispatch tests](https://github.com/odsbaron/slurm-gpu-dispatch/actions/workflows/ci.yml/badge.svg)](https://github.com/odsbaron/slurm-gpu-dispatch/actions/workflows/ci.yml)
 
-面向共享 Slurm 集群的单机 GPU 提交工具。准备好任务，选定一种规格，只向 Slurm 提交一次。资源获批后，计算节点直接运行你的 Bash 启动脚本。等待期间，提交端可以离线。
+在共享 Slurm 集群上运行单机 GPU 任务。已有交互作业时，直接把任务排到原作业里。需要新卡时，选择一种批作业模板提交给 Slurm。
 
-适用于固定卡数训练、支持多种并行度的任务、独立参数扫描以及能从持久化检查点恢复的任务。工具遵守集群现有的队列、优先级和配额。**只有 `submit` 并确认实验 ID 才会申请资源。**
+**[用户指南 · 从选择队列到查看日志](docs/QUICKSTART.md)**　|　**[AI Agent 指南 · 命令、授权和状态判断](AGENTS.md)**
 
-[复用已有作业](docs/REUSE.md) · [调度设计与实施计划](docs/PLAN.md) · [配置、运维与故障恢复](docs/OPERATIONS.md) · [示例](examples/) · [测试](tests/)
+| 你现在的情况 | 从这里开始 | 执行 `submit` 的结果 |
+|---|---|---|
+| 已经有四卡交互作业 | [复用运行中的卡](docs/QUICKSTART.md#1-选择队列) | 放入原作业的队列，不申请新卡 |
+| 六卡交互作业还在排队 | [配置等待程序](docs/REUSE.md#启动执行器) | 提前入队，获卡且执行器就绪后自动运行 |
+| 需要新申请资源 | [选择普通模板](#四种普通批作业模板) | 向 Slurm 提交一个新请求 |
 
-## 快速开始
+首次使用请先[部署工具](docs/DEPLOY.md)。`gpu4`、`gpu6` 是示例配置名，按[绑定指南](docs/REUSE.md)关联到自己的作业。**复用时请核对 `mode=REUSE` 和 `new_allocation=false`。**
 
-调度引擎和计算节点执行器均由 Python 3.12 实现，使用 uv 管理解释器、环境和构建。运行时只依赖 Python 标准库、系统 Shell 和站点 Slurm 客户端。先用合成数据试跑，无须 GPU 或 Slurm。
+## 离线演示
+
+使用 uv 和 Python 3.12 即可在本机预览以下合成示例，无须 GPU 或 Slurm。
 
 ```bash
 git clone https://github.com/odsbaron/slurm-gpu-dispatch.git
 cd slurm-gpu-dispatch
 uv sync --locked --python 3.12
-uv run gpu-dispatch doctor
-uv run gpu-dispatch plan examples/fixed.json
-uv run gpu-dispatch plan examples/adaptive.json --sample examples/sample.json
-uv run gpu-dispatch replay examples/adaptive.json --history examples/history.jsonl
+uv run --locked gpu-dispatch doctor
+uv run --locked gpu-dispatch plan examples/reuse.json
+uv run --locked gpu-dispatch plan examples/adaptive.json --sample examples/sample.json
 ```
 
-示例的候选顺序为 `[6,4,2,1]`。一台节点剩下 7 张卡和 96 个 CPU，组内仅剩 2 张卡配额。第二条预览会选 2 张卡。
+[复用示例](examples/reuse.json)显示 `gpus=4` 和 `new_allocation=false`。离线预览只读取配置，无法证明原作业还在运行。
+
+[弹性示例](examples/adaptive.json)的候选顺序为 `[6,4,2,1]`。一台节点剩下 7 张卡和 96 个 CPU，组内仅剩 2 张卡配额。第二条预览会选 2 张卡。
 
 | 单机申请 | CPU 数 | 可容纳的节点数 | 结论 |
 |---|---:|---:|---|
@@ -32,10 +39,6 @@ uv run gpu-dispatch replay examples/adaptive.json --history examples/history.jso
 | 1 卡 | 12 | 1 | 满足，偏好较低 |
 
 如果程序必须一次拿到 6 张卡，写成 `[6]`。脚本不会擅自降低并行度。如果所有规格都不满足，默认只为你的第一选择排队。观测是当时的估算，Slurm 最终决定能否启动。
-
-## 直接复用交互作业
-
-已经有运行中或排队中的整组 GPU 时，可按 [复用指南](docs/REUSE.md) 建立带 `allocation_id` 和 `allocation_submitted` 的私有模板。绑定模板只将任务送到对应的交互会话，原作业暂未获批时任务会等待。无论何种原因，复用路径都不会另发 `sbatch`。普通模板保留原有提交方式。
 
 ## 四种普通批作业模板
 
@@ -57,7 +60,7 @@ ssh my-cluster '~/.local/bin/gpu-dispatch doctor --slurm'
 
 安装只传输 Git 当前提交中的运行文件，不包含私有配置、观测记录和本机虚拟环境。集群端离线建环境，通过检查后切换版本。部署命令不会申请 GPU。[部署、配置和回退步骤](docs/DEPLOY.md)
 
-## 从预览到运行
+## 提交普通批作业
 
 以下示例在已部署的登录节点运行。目录、账号、GPU 型号、QoS、时限和资源数字均为示例。**不要直接把仓库里的模板当作真实配置。**
 
@@ -89,6 +92,8 @@ cfg="$HOME/gpu-jobs/run.json"
 
 ## 观测与回放
 
+在登录节点使用上面的普通批作业配置 `$cfg`。本机也可以直接运行 `uv run --locked gpu-dispatch replay examples/adaptive.json --history examples/history.jsonl` 回放合成数据。
+
 ```bash
 umask 077
 "$tool" observe "$cfg" >> "$HOME/gpu-jobs/history.jsonl"
@@ -98,6 +103,8 @@ umask 077
 `observe` 每次只采一份。按站点允许的频率运行，已有统一监测时优先复用。不要把 `submit` 放入轮询循环。快照包含集群配置范围和剩余容量，请保留在本地。
 
 ## 代码组织与开发
+
+[调度设计与实施计划](docs/PLAN.md) · [配置、运维与故障恢复](docs/OPERATIONS.md) · [示例](examples/) · [测试](tests/)
 
 ```text
 src/slurm_gpu_dispatch/

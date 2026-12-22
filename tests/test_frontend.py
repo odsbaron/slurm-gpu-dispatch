@@ -48,6 +48,20 @@ class FrontendTest(unittest.TestCase):
         self.assertEqual((p["mode"], p["gpus"]), ("OFFLINE", 2))
         self.assertFalse((self.home / ".local/state").exists())
 
+    def test_quickstart_reuses_original_allocation(self):
+        template = ROOT / "examples/reuse.json"
+        (self.path / "gpu4.json").write_bytes(template.read_bytes())
+        plan = self.call("plan", template)
+        self.assertEqual((plan["mode"], plan["gpus"]), ("REUSE", 4))
+        self.assertIs(plan["new_allocation"], False)
+        result = self.call(
+            "prepare", "gpu4", "--run-id", "train-001", "--task", self.task, "--minutes", "120"
+        )
+        self.assertIs(result["submitted"], False)
+        prepared = self.call("plan", "train-001")
+        self.assertEqual(prepared, {**plan, "run": "train-001", "minutes": 120})
+        self.assertFalse((self.home / ".local/state").exists())
+
     def test_prepare_is_private_and_exclusive(self):
         args = ["prepare", "shape", "--task", self.task, "--run-id", "new"]
         self.assertFalse(self.call(*args)["submitted"])
